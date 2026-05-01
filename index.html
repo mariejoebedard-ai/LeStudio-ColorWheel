@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Art of Seeing — Color Wheel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --porcelain: #F6F4F1;
+    --charcoal: #1F1F22;
+    --taupe: #AFA8A0;
+    --gold: #C8B89A;
+    --border: #D4CFC9;
+  }
+
+  body {
+    background: var(--porcelain);
+    font-family: Georgia, 'Times New Roman', serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem;
+    width: 100%;
+    max-width: 540px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .brand {
+    font-family: Georgia, serif;
+    font-size: 1.4rem;
+    font-weight: normal;
+    color: var(--charcoal);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 0.2rem;
+  }
+
+  .brand-divider {
+    width: 40px;
+    height: 1px;
+    background: var(--gold);
+    margin: 0.5rem auto;
+  }
+
+  .program {
+    font-family: Georgia, serif;
+    font-size: 30px;
+    font-weight: normal;
+    font-style: italic;
+    color: var(--charcoal);
+    letter-spacing: 0.1em;
+  }
+
+  .wheel-wrap {
+    position: relative;
+    width: clamp(280px, 70vw, 380px);
+    height: clamp(280px, 70vw, 380px);
+  }
+
+  canvas#wheel {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pointer-wrap {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 5;
+  }
+
+  .pointer-triangle {
+    width: 0;
+    height: 0;
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-top: 18px solid var(--charcoal);
+  }
+
+  .center-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: clamp(70px, 18vw, 88px);
+    height: clamp(70px, 18vw, 88px);
+    border-radius: 50%;
+    background: var(--porcelain);
+    border: 1.5px solid var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    box-shadow: 0 2px 16px rgba(31,31,34,0.10);
+    transition: background 0.2s;
+  }
+
+  .center-btn:hover { background: #EDE9E3; }
+  .center-btn:active { transform: translate(-50%, -50%) scale(0.96); }
+
+  .center-btn .spin-en {
+    font-family: Georgia, serif;
+    font-size: 0.62rem;
+    font-weight: normal;
+    color: var(--charcoal);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .result-panel {
+    margin-top: 2rem;
+    text-align: center;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .result-idle .idle-en {
+    font-family: Georgia, serif;
+    font-size: 1rem;
+    font-style: italic;
+    color: var(--charcoal);
+    letter-spacing: 0.04em;
+  }
+
+  .result-active {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .color-swatch {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    box-shadow: 0 4px 20px rgba(31,31,34,0.14);
+  }
+
+  .color-name-en {
+    font-family: Georgia, serif;
+    font-size: 2rem;
+    font-weight: normal;
+    color: var(--charcoal);
+    letter-spacing: 0.04em;
+  }
+
+  .challenge-text {
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .challenge-en {
+    font-family: Georgia, serif;
+    font-size: 0.68rem;
+    color: var(--charcoal);
+    letter-spacing: 0.1em;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  .footer {
+    margin-top: 2.5rem;
+    text-align: center;
+  }
+
+  .footer-line {
+    width: 60px;
+    height: 1px;
+    background: var(--gold);
+    margin: 0 auto 0.6rem;
+  }
+
+  .footer-text {
+    font-family: Georgia, serif;
+    font-size: 0.65rem;
+    font-style: italic;
+    color: var(--taupe);
+    letter-spacing: 0.1em;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="header">
+    <p class="brand">The Art of Seeing</p>
+    <div class="brand-divider"></div>
+    <p class="program">Le Studio</p>
+  </header>
+
+  <div class="wheel-wrap" id="wheelWrap">
+    <canvas id="wheel" width="600" height="600"></canvas>
+    <div class="pointer-wrap">
+      <div class="pointer-triangle"></div>
+    </div>
+    <div class="center-btn" id="spinBtn">
+      <span class="spin-en">Spin</span>
+    </div>
+  </div>
+
+  <div class="result-panel" id="resultPanel">
+    <div class="result-idle" id="idleMsg">
+      <span class="idle-en">Spin the wheel to discover your color</span>
+    </div>
+    <div class="result-active" id="activeResult">
+      <div class="color-swatch" id="colorSwatch"></div>
+      <div class="color-name-en" id="colorNameEn"></div>
+      <div class="challenge-text">
+        <div class="challenge-en">Spend this week hunting for your color in unexpected places — submit your 6 best finds</div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-line"></div>
+    <p class="footer-text">The Art of Seeing</p>
+  </footer>
+
+</div>
+
+<script>
+var colors = [
+  { en: 'Red',    hex: '#C0392B', textHex: '#FFFFFF' },
+  { en: 'Orange', hex: '#D4854A', textHex: '#FFFFFF' },
+  { en: 'Yellow', hex: '#D4B44A', textHex: '#1F1F22' },
+  { en: 'Green',  hex: '#4B5446', textHex: '#F6F4F1' },
+  { en: 'Blue',   hex: '#4A6FA5', textHex: '#FFFFFF' },
+  { en: 'Purple', hex: '#7B5EA7', textHex: '#FFFFFF' },
+  { en: 'Pink',   hex: '#C8899A', textHex: '#FFFFFF' },
+  { en: 'Brown',  hex: '#8B6355', textHex: '#FFFFFF' },
+  { en: 'White',  hex: '#F6F4F1', textHex: '#1F1F22', border: true },
+  { en: 'Black',  hex: '#1F1F22', textHex: '#F6F4F1' }
+];
+
+var NUM = colors.length;
+var SLICE = (2 * Math.PI) / NUM;
+var canvas = document.getElementById('wheel');
+var ctx = canvas.getContext('2d');
+var W = canvas.width;
+var CX = W / 2, CY = W / 2;
+var R = W / 2 - 8;
+var INNER_R = W * 0.16;
+var currentAngle = 0;
+var spinning = false;
+
+function drawWheel(angle) {
+  ctx.clearRect(0, 0, W, W);
+
+  colors.forEach(function(c, i) {
+    var start = angle + i * SLICE;
+    var end = start + SLICE;
+    var mid = start + SLICE / 2;
+
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.arc(CX, CY, R, start, end);
+    ctx.closePath();
+    ctx.fillStyle = c.hex;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(CX, CY);
+    ctx.arc(CX, CY, R, start, start + 0.006);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(246,244,241,0.5)';
+    ctx.fill();
+
+    var labelR = R * 0.68;
+    var lx = CX + labelR * Math.cos(mid);
+    var ly = CY + labelR * Math.sin(mid);
+
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(mid + Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'normal ' + (W * 0.038) + 'px Georgia, serif';
+    ctx.fillStyle = c.textHex || '#FFFFFF';
+    ctx.globalAlpha = 0.95;
+    ctx.fillText(c.en.toUpperCase(), 0, 0);
+    ctx.restore();
+  });
+
+  ctx.beginPath();
+  ctx.arc(CX, CY, R, 0, Math.PI * 2);
+  ctx.strokeStyle = '#C8B89A';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(CX, CY, INNER_R, 0, Math.PI * 2);
+  ctx.fillStyle = '#F6F4F1';
+  ctx.fill();
+  ctx.strokeStyle = '#C8B89A';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+}
+
+drawWheel(0);
+
+function getSelectedIndex(angle) {
+  var a = ((-angle - Math.PI / 2) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  return Math.floor(a / SLICE) % NUM;
+}
+
+function easeOut(t) {
+  return 1 - Math.pow(1 - t, 4);
+}
+
+function spin() {
+  if (spinning) return;
+  spinning = true;
+
+  document.getElementById('idleMsg').style.display = 'flex';
+  document.getElementById('activeResult').style.display = 'none';
+
+  var extraSpins = 5 + Math.floor(Math.random() * 4);
+  var targetOffset = Math.random() * 2 * Math.PI;
+  var totalRotation = extraSpins * 2 * Math.PI + targetOffset;
+  var duration = 4000 + Math.random() * 1500;
+  var startAngle = currentAngle;
+  var startTime = performance.now();
+
+  function frame(now) {
+    var elapsed = now - startTime;
+    var t = Math.min(elapsed / duration, 1);
+    currentAngle = startAngle + totalRotation * easeOut(t);
+    drawWheel(currentAngle);
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      spinning = false;
+      showResult();
+    }
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function showResult() {
+  var idx = getSelectedIndex(currentAngle);
+  var color = colors[idx];
+  var swatch = document.getElementById('colorSwatch');
+  var nameEn = document.getElementById('colorNameEn');
+
+  swatch.style.background = color.hex;
+  swatch.style.border = color.border ? '1.5px solid #D4CFC9' : '1.5px solid rgba(246,244,241,0.3)';
+  nameEn.textContent = color.en;
+
+  document.getElementById('idleMsg').style.display = 'none';
+  document.getElementById('activeResult').style.display = 'flex';
+}
+
+function handleCanvasTap(clientX, clientY) {
+  var rect = canvas.getBoundingClientRect();
+  var scaleX = canvas.width / rect.width;
+  var scaleY = canvas.height / rect.height;
+  var x = (clientX - rect.left) * scaleX - CX;
+  var y = (clientY - rect.top) * scaleY - CY;
+  var dist = Math.sqrt(x * x + y * y);
+  if (dist > INNER_R && dist <= R) spin();
+}
+
+document.getElementById('spinBtn').addEventListener('click', spin);
+document.getElementById('spinBtn').addEventListener('touchend', function(e) { e.preventDefault(); spin(); });
+
+canvas.addEventListener('click', function(e) { handleCanvasTap(e.clientX, e.clientY); });
+canvas.addEventListener('touchend', function(e) {
+  e.preventDefault();
+  var t = e.changedTouches[0];
+  handleCanvasTap(t.clientX, t.clientY);
+});
+</script>
+</body>
+</html>
